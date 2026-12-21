@@ -15,6 +15,8 @@ website:
         text: Minutes
       - href: viewer.qmd
         text: JSON Viewer
+      - href: sas-macros.qmd
+        text: SAS Macros
     right:
       - icon: github
         href: https://github.com/RConsortium/submissions-pilot5-website
@@ -28,6 +30,7 @@ format:
       dark: darkly
     css: styles.css
     toc: true
+    code-copy: true
 
 editor: visual
 
