@@ -1,0 +1,147 @@
+---
+title: "Reading Dataset-JSON Files in SAS"
+format:
+  html:
+    code-copy: true
+---
+
+::: {.callout-note}
+This guide reflects our best understanding of how to read Dataset-JSON files in SAS. There may be better or alternative approaches, and input from a SAS representative would be ideal. Corrections and contributions are welcome via the [GitHub repository](https://github.com/RConsortium/submissions-pilot5-website).
+:::
+
+This guide explains how to obtain the SAS macros for reading Dataset-JSON files and how to use them to read files produced by the R `datasetjson` package (as used in the Pilot 5 submission).
+
+## Prerequisites
+
+- SAS 9.4 (TS1M7 or later) or SAS Viya
+- Git (to clone the macro library), or the ability to download a ZIP from GitHub
+- Dataset-JSON files produced by R (`.json` files)
+
+------------------------------------------------------------------------
+
+## Step 1: Obtain the SAS Macros
+
+The macros were created by Lex Jansen at: **https://github.com/lexjansen/dataset-json-sas**
+
+### Option A — Clone with Git
+
+```bash
+git clone https://github.com/lexjansen/dataset-json-sas.git
+```
+
+### Option B — Download as ZIP (no Git required)
+
+1.  Go to https://github.com/lexjansen/dataset-json-sas
+2.  Click **Code → Download ZIP**
+3.  Extract the ZIP
+
+Once you have the repository, copy the `macros/` folder (including the `macros/internal/` subfolder) into the root of your SAS project. Your project structure should look like this:
+
+```
+your-project/
+├── macros/
+│   ├── internal/
+│   │   ├── convert_char_to_num.sas
+│   │   └── ...
+│   ├── read_datasetjson.sas
+│   └── ...
+├── adsl.json
+└── your_program.sas
+```
+
+------------------------------------------------------------------------
+
+## Step 2: Load the Macros
+
+Assign filerefs to both macro folders, then use a `data _null_` step to `%include` every `.sas` file in each folder. This approach works regardless of how many macros are present.
+
+```default
+filename macros   "macros";
+filename internal "macros/internal";
+
+data _null_;
+  did = dopen('macros');
+  do i=1 to dnum(did);
+    file = dread(did,i);
+    if lowcase(scan(file,-1,'.'))='sas' then
+      call execute(cats('%include "macros/',file,'";'));
+  end;
+  rc = dclose(did);
+
+  did = dopen('internal');
+  do i=1 to dnum(did);
+    file = dread(did,i);
+    if lowcase(scan(file,-1,'.'))='sas' then
+      call execute(cats('%include "macros/internal/',file,'";'));
+  end;
+  rc = dclose(did);
+run;
+```
+
+> **Note:** The `filename` statements use relative paths assuming `macros/` and `macros/internal/` are in your project root. If your SAS session is not running from the project root, replace `"macros"` and `"macros/internal"` with full absolute paths.
+
+------------------------------------------------------------------------
+
+## Step 3: Assign a Library for the Output Dataset
+
+Replace `"/path/to/output/folder"` with the full path to an existing folder on your system where the output SAS dataset(s) will be written. For example, on Windows this might be `"C:/projects/pilot5/output"` and on Linux/Unix `"/home/user/pilot5/output"`. The folder must already exist — SAS will not create it automatically.
+
+```default
+libname a_out "/path/to/output/folder";
+```
+
+------------------------------------------------------------------------
+
+## Step 4: Read a Dataset-JSON File
+
+```default
+%read_datasetjson(
+  jsonpath     = adsl.json,  /* path to the Dataset-JSON file              */
+  datalib      = a_out,      /* library to write the SAS dataset to        */
+  savemetadata = Y,          /* Y also saves metadata_study/tables/columns */
+  metadatalib  = a_out       /* library for the metadata datasets           */
+);
+```
+
+The dataset name is taken from the `name` attribute inside the JSON file (e.g., `ADSL`), so the output will be `a_out.adsl`.
+
+> **Note:** The `.json` files in this submission conform to the CDISC Dataset-JSON v1.1 specification. The macros support v1.1.x only.
+
+------------------------------------------------------------------------
+
+## Step 5: Verify the Data
+
+```default
+proc contents data=a_out.adsl;
+run;
+```
+
+Running this against the Pilot 5 `adsl.json` produces a dataset with 254 observations and 49 variables, including correctly typed numeric date variables (e.g., `TRTSDT`, `TRTEDT`) with `DATE9.` formats applied.
+
+If `savemetadata=Y`, three additional datasets are created in `metadatalib`:
+
+| Dataset | Contents |
+|------------------------------------|------------------------------------|
+| `metadata_study` | Study-level attributes (creation date, source system, etc.) |
+| `metadata_tables` | Dataset-level attributes (OID, name, label, record count) |
+| `metadata_columns` | Variable-level attributes (type, length, label, format) |
+
+------------------------------------------------------------------------
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|------------------------|------------------------|------------------------|
+| `ERROR: Macro not found` | Filerefs not assigned or path is wrong | Confirm `filename macros` and `filename internal` point to the correct folders |
+| `ERROR: File not found` | `jsonpath` is wrong | Use the full absolute path, or ensure your SAS session is running from the correct working directory |
+| `ERROR: datalib library ... has not been assigned` | `libname` not set before macro call | Add a `libname` statement before calling `%read_datasetjson` |
+
+------------------------------------------------------------------------
+
+## References
+
+- SAS macro source: <https://github.com/lexjansen/dataset-json-sas>
+- CDISC Dataset-JSON v1.1 specification: <https://wiki.cdisc.org/display/DSJSON1DOT1/Dataset-JSON+1.1>
+- R `datasetjson` package: <https://github.com/atorus-research/datasetjson>
+- Pilot 5 submission repository: <https://github.com/RConsortium/submissions-pilot5-datasetjson>
+- Related issue: <https://github.com/RConsortium/submissions-pilot5-datasetjson/issues/162>
