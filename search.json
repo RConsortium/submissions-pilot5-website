@@ -1,12 +1,5 @@
 [
   {
-    "objectID": "json-viewer.html",
-    "href": "json-viewer.html",
-    "title": "Dataset JSON Viewer",
-    "section": "",
-    "text": "In this page you will find the Dataset-JSON Viewer Shiny application authored by Sebastià Barceló & Hugo Signol. This is a powerful and user-friendly Shiny application for exploring and analyzing JSON data sets with interactive features and comprehensive data visualization capabilities. For additional details please refer to the usage guide from the project’s GitHub repository.\n\n\n\n\n\n\nNote\n\n\n\nThis is a copy of the application powered by {shinylive} and WebAssembly. No modifications to the application code base have been made."
-  },
-  {
     "objectID": "index.html",
     "href": "index.html",
     "title": "Submissions WG Pilot 5",
@@ -33,6 +26,76 @@
     "title": "Submissions WG Pilot 5",
     "section": "Previous work",
     "text": "Previous work\nThis pilot also expands on previous work from the PHUSE Optimizing the Use of Data Standards Working Group."
+  },
+  {
+    "objectID": "sas-macros.html",
+    "href": "sas-macros.html",
+    "title": "Reading Dataset-JSON Files in SAS",
+    "section": "",
+    "text": "Note\n\n\n\nThis guide reflects our best understanding of how to read Dataset-JSON files in SAS. There may be better or alternative approaches, and input from a SAS representative would be ideal. Corrections and contributions are welcome via the GitHub repository.\nThis guide explains how to obtain the SAS macros for reading Dataset-JSON files and how to use them to read files produced by the R datasetjson package (as used in the Pilot 5 submission)."
+  },
+  {
+    "objectID": "sas-macros.html#prerequisites",
+    "href": "sas-macros.html#prerequisites",
+    "title": "Reading Dataset-JSON Files in SAS",
+    "section": "Prerequisites",
+    "text": "Prerequisites\n\nSAS 9.4 (TS1M7 or later) or SAS Viya\nGit (to clone the macro library), or the ability to download a ZIP from GitHub\nDataset-JSON files produced by R (.json files)"
+  },
+  {
+    "objectID": "sas-macros.html#step-1-obtain-the-sas-macros",
+    "href": "sas-macros.html#step-1-obtain-the-sas-macros",
+    "title": "Reading Dataset-JSON Files in SAS",
+    "section": "Step 1: Obtain the SAS Macros",
+    "text": "Step 1: Obtain the SAS Macros\nThe macros were created by Lex Jansen at: https://github.com/lexjansen/dataset-json-sas\n\nOption A — Clone with Git\ngit clone https://github.com/lexjansen/dataset-json-sas.git\n\n\nOption B — Download as ZIP (no Git required)\n\nGo to https://github.com/lexjansen/dataset-json-sas\nClick Code → Download ZIP\nExtract the ZIP\n\nOnce you have the repository, copy the macros/ folder (including the macros/internal/ subfolder) into the root of your SAS project. Your project structure should look like this:\nyour-project/\n├── macros/\n│   ├── internal/\n│   │   ├── convert_char_to_num.sas\n│   │   └── ...\n│   ├── read_datasetjson.sas\n│   └── ...\n├── adsl.json\n└── your_program.sas"
+  },
+  {
+    "objectID": "sas-macros.html#step-2-load-the-macros",
+    "href": "sas-macros.html#step-2-load-the-macros",
+    "title": "Reading Dataset-JSON Files in SAS",
+    "section": "Step 2: Load the Macros",
+    "text": "Step 2: Load the Macros\nAssign filerefs to both macro folders, then use a data _null_ step to %include every .sas file in each folder. This approach works regardless of how many macros are present.\nfilename macros   \"macros\";\nfilename internal \"macros/internal\";\n\ndata _null_;\n  did = dopen('macros');\n  do i=1 to dnum(did);\n    file = dread(did,i);\n    if lowcase(scan(file,-1,'.'))='sas' then\n      call execute(cats('%include \"macros/',file,'\";'));\n  end;\n  rc = dclose(did);\n\n  did = dopen('internal');\n  do i=1 to dnum(did);\n    file = dread(did,i);\n    if lowcase(scan(file,-1,'.'))='sas' then\n      call execute(cats('%include \"macros/internal/',file,'\";'));\n  end;\n  rc = dclose(did);\nrun;\n\nNote: The filename statements use relative paths assuming macros/ and macros/internal/ are in your project root. If your SAS session is not running from the project root, replace \"macros\" and \"macros/internal\" with full absolute paths."
+  },
+  {
+    "objectID": "sas-macros.html#step-3-assign-a-library-for-the-output-dataset",
+    "href": "sas-macros.html#step-3-assign-a-library-for-the-output-dataset",
+    "title": "Reading Dataset-JSON Files in SAS",
+    "section": "Step 3: Assign a Library for the Output Dataset",
+    "text": "Step 3: Assign a Library for the Output Dataset\nReplace \"/path/to/output/folder\" with the full path to an existing folder on your system where the output SAS dataset(s) will be written. For example, on Windows this might be \"C:/projects/pilot5/output\" and on Linux/Unix \"/home/user/pilot5/output\". The folder must already exist — SAS will not create it automatically.\nlibname a_out \"/path/to/output/folder\";"
+  },
+  {
+    "objectID": "sas-macros.html#step-4-read-a-dataset-json-file",
+    "href": "sas-macros.html#step-4-read-a-dataset-json-file",
+    "title": "Reading Dataset-JSON Files in SAS",
+    "section": "Step 4: Read a Dataset-JSON File",
+    "text": "Step 4: Read a Dataset-JSON File\n%read_datasetjson(\n  jsonpath     = adsl.json,  /* path to the Dataset-JSON file              */\n  datalib      = a_out,      /* library to write the SAS dataset to        */\n  savemetadata = Y,          /* Y also saves metadata_study/tables/columns */\n  metadatalib  = a_out       /* library for the metadata datasets           */\n);\nThe dataset name is taken from the name attribute inside the JSON file (e.g., ADSL), so the output will be a_out.adsl.\n\nNote: The .json files in this submission conform to the CDISC Dataset-JSON v1.1 specification. The macros support v1.1.x only."
+  },
+  {
+    "objectID": "sas-macros.html#step-5-verify-the-data",
+    "href": "sas-macros.html#step-5-verify-the-data",
+    "title": "Reading Dataset-JSON Files in SAS",
+    "section": "Step 5: Verify the Data",
+    "text": "Step 5: Verify the Data\nproc contents data=a_out.adsl;\nrun;\nRunning this against the Pilot 5 adsl.json produces a dataset with 254 observations and 49 variables, including correctly typed numeric date variables (e.g., TRTSDT, TRTEDT) with DATE9. formats applied.\nIf savemetadata=Y, three additional datasets are created in metadatalib:\n\n\n\n\n\n\n\nDataset\nContents\n\n\n\n\nmetadata_study\nStudy-level attributes (creation date, source system, etc.)\n\n\nmetadata_tables\nDataset-level attributes (OID, name, label, record count)\n\n\nmetadata_columns\nVariable-level attributes (type, length, label, format)"
+  },
+  {
+    "objectID": "sas-macros.html#troubleshooting",
+    "href": "sas-macros.html#troubleshooting",
+    "title": "Reading Dataset-JSON Files in SAS",
+    "section": "Troubleshooting",
+    "text": "Troubleshooting\n\n\n\n\n\n\n\n\nSymptom\nLikely cause\nFix\n\n\n\n\nERROR: Macro not found\nFilerefs not assigned or path is wrong\nConfirm filename macros and filename internal point to the correct folders\n\n\nERROR: File not found\njsonpath is wrong\nUse the full absolute path, or ensure your SAS session is running from the correct working directory\n\n\nERROR: datalib library ... has not been assigned\nlibname not set before macro call\nAdd a libname statement before calling %read_datasetjson"
+  },
+  {
+    "objectID": "sas-macros.html#references",
+    "href": "sas-macros.html#references",
+    "title": "Reading Dataset-JSON Files in SAS",
+    "section": "References",
+    "text": "References\n\nSAS macro source: https://github.com/lexjansen/dataset-json-sas\nCDISC Dataset-JSON v1.1 specification: https://wiki.cdisc.org/display/DSJSON1DOT1/Dataset-JSON+1.1\nR datasetjson package: https://github.com/atorus-research/datasetjson\nPilot 5 submission repository: https://github.com/RConsortium/submissions-pilot5-datasetjson\nRelated issue: https://github.com/RConsortium/submissions-pilot5-datasetjson/issues/162"
+  },
+  {
+    "objectID": "json-viewer.html",
+    "href": "json-viewer.html",
+    "title": "Dataset JSON Viewer",
+    "section": "",
+    "text": "In this page you will find the Dataset-JSON Viewer Shiny application authored by Sebastià Barceló & Hugo Signol. This is a powerful and user-friendly Shiny application for exploring and analyzing JSON data sets with interactive features and comprehensive data visualization capabilities. For additional details please refer to the usage guide from the project’s GitHub repository.\n\n\n\n\n\n\nNote\n\n\n\nThis is a copy of the application powered by {shinylive} and WebAssembly. No modifications to the application code base have been made."
   },
   {
     "objectID": "viewer.html",
